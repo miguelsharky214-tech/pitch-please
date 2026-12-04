@@ -7,7 +7,7 @@
 // =====================================================================
 
 export const CONFIG = {
-  version: '1.0.0',
+  version: '1.1.0',
   title: 'PITCH PLEASE!',
   tagline: 'Hum. Fly. Panic.',
   gameUrl: 'https://miguelsharky214-tech.github.io/pitch-please/',
@@ -55,7 +55,8 @@ export const CONFIG = {
     minConfidence: 0.80,     // 1 - CMNDF minimum
     minRms: 0.006,           // absolute floor for the noise gate
     gateRatio: 2.4,          // gate = noiseFloor * ratio
-    noiseAdapt: 0.03,        // slow rise of the noise floor
+    noiseAdapt: 0.01,        // slow rise of the noise floor (~1.5 s time constant)
+    maxNoiseFloor: 0.03,     // the gate can never rise above maxNoiseFloor × gateRatio
     medianSize: 3,
     smoothing: 0.55,         // EMA factor in semitone space (higher = snappier)
     onFrames: 2,             // consecutive voiced frames before "voiced"
@@ -110,11 +111,11 @@ export const CONFIG = {
 
   // ---------------- Audio ----------------
   audio: {
-    master: 0.8,
-    music: 0.42,
-    sfx: 0.7,
-    voiceModeMusic: 0.45,    // music multiplier during voice gameplay
-    voiceModeSfx: 0.65,
+    master: 0.9,
+    music: 0.32,             // music sits under the effects
+    sfx: 1.0,
+    voiceModeMusic: 0.5,     // music multiplier during voice gameplay (percussion only)
+    voiceModeSfx: 0.85,      // effects stay clearly audible while using the mic
     bpm: 112,
   },
 

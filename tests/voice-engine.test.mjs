@@ -159,4 +159,83 @@ for (const amp of [0.003, 0.02, 0.08, 0.25]) {
   }
 }
 
+// ------------------------------------------------------------ 7. vowels ("Aaah", "Eeee", "Ooo") and spoken syllables
+function vowel(f0, formants, amp = 0.15) {
+  const H = Math.floor(3500 / f0);
+  const w = [];
+  for (let h = 1; h <= H; h++) {
+    let g = 0;
+    for (const [F, B] of formants) g += 1 / (1 + ((h * f0 - F) / B) ** 2);
+    w.push((g / h) * 1.0);
+  }
+  const norm = Math.max(...w);
+  let ph = 0, lastT = 0;
+  return (t) => {
+    ph += 2 * Math.PI * f0 * (1 + 0.004 * Math.sin(2 * Math.PI * 5 * t)) * (t - lastT); lastT = t;
+    let s = 0; for (let h = 1; h <= H; h++) s += (w[h - 1] / norm) * Math.sin(h * ph);
+    return amp * s * 0.5;
+  };
+}
+const VOWELS = { 'Aaah': [[730, 90], [1090, 110], [2440, 160]], 'Eeee': [[270, 60], [2290, 120], [3010, 200]], 'Oooo': [[300, 60], [870, 90], [2240, 160]] };
+for (const [name, fm] of Object.entries(VOWELS)) {
+  for (const f0 of [110, 220, 330]) {
+    const errs = [];
+    frames(synth(48000, 0.6, vowel(f0, fm)), 48000, (r) => { if (r.freq) errs.push(Math.abs(cents(r.freq, f0))); });
+    const med = errs.sort((a, b) => a - b)[errs.length >> 1] ?? 9999;
+    check(`vowel “${name}” at ${f0} Hz tracked by pitch`, errs.length > 25 && med < 25, `median ${med.toFixed(1)} cents, ${errs.length}/34 frames`);
+  }
+}
+{
+  // Saying "Aaah" then "Eeee" at the SAME pitch must not change control: only pitch matters.
+  const tr = new VoiceTracker(); const mp = new VoiceMapper(); mp.setBaselineHz(180);
+  const a = vowel(180, VOWELS.Aaah), e = vowel(180, VOWELS.Eeee); const zones = [];
+  frames(synth(48000, 1.6, (t) => { const x = a(t), y = e(t); return t < 0.8 ? x : y; }), 48000, (r, t) => { const m = mp.map(tr.push(r, t)); if (t > 0.15 && Math.abs(t - 0.8) > 0.1) zones.push(m.zone); });
+  check('changing vowel at the same pitch keeps hovering', zones.every((z) => z === 'hover'), `${zones.filter((z) => z !== 'hover').length} non-hover frames`);
+}
+{
+  // "Aah, aah, aah": 300 ms syllables with 120 ms breaths in between stay voiced (grace).
+  const tr = new VoiceTracker(); let on = 0, total = 0; const a = vowel(200, VOWELS.Aaah);
+  frames(synth(48000, 2.2, (t) => { const x = a(t); return (t % 0.42) < 0.3 ? x : 0.0005 * (Math.random() - 0.5); }), 48000, (r, t) => { const v = tr.push(r, t); if (t > 0.3) { total++; if (v.voiced) on++; } });
+  check('repeated short syllables (“aah, aah, aah”) keep Nugget flying', on / total > 0.9, `${on}/${total} frames voiced`);
+}
+
+// ------------------------------------------------------------ 8. our own sound effects leaking into the mic
+{
+  const sweep = (f0, f1, dur, vib = 0, vibHz = 0) => { let ph = 0, last = 0; return (t) => { if (t > dur) return 0; const f = f0 * Math.pow(f1 / f0, t / dur) + vib * Math.sin(2 * Math.PI * vibHz * t); ph += 2 * Math.PI * f * (t - last); last = t; return Math.sin(ph) * (1 - t / dur * 0.5); }; };
+  const plinkSig = (f, dur) => (t) => (t > dur ? 0 : Math.exp(-t * 16) * (Math.sin(2 * Math.PI * f * t) + 0.25 * Math.sin(2 * Math.PI * 4 * f * t)));
+  const SFX = {
+    'slide whistle': [sweep(1400, 420, 0.65, 25, 7), 0.7],
+    'boing': [sweep(170, 520, 0.42, 40, 16), 0.45],
+    'squeak': [sweep(900, 1650, 0.14, 60, 30), 0.18],
+    'plink': [plinkSig(523, 0.28), 0.25],
+    'score ding': [plinkSig(990, 0.12), 0.18],
+  };
+  for (const [name, [sig, dur]] of Object.entries(SFX)) {
+    for (const amp of [0.05, 0.3]) {
+      const tr = new VoiceTracker(); let voiced = 0;
+      frames(synth(48000, 1.2, (t) => (t >= 0.2 ? amp * sig(t - 0.2) : 0) + 0.001 * (Math.random() - 0.5)), 48000, (r, t) => {
+        if (Math.abs(t - 0.2) < 0.009) tr.selfNoise(t, dur + 0.05);
+        if (tr.push(r, t).voiced) voiced++;
+      });
+      check(`own "${name}" (amp ${amp}) cannot make a silent chicken fly`, voiced === 0, `${voiced} voiced frames`);
+    }
+  }
+  // …but a real "Aaah" that starts during an effect is still picked up quickly.
+  // (In voice mode the long falling whistle is replaced by an unpitched whoosh.)
+  for (const name of ['plink', 'score ding', 'boing']) {
+    const [sig, dur] = SFX[name];
+    const tr = new VoiceTracker(); let at = null; const a = vowel(160, VOWELS.Aaah);
+    frames(synth(48000, 1.4, (t) => { const v = a(t), w = sig(t - 0.2); return (t >= 0.2 ? 0.05 * w : 0) + (t >= 0.3 ? v : 0); }), 48000, (r, t) => {
+      if (Math.abs(t - 0.2) < 0.009) tr.selfNoise(t, dur + 0.05);
+      const v = tr.push(r, t); if (at == null && v.voiced && t > 0.3) at = t + 2048 / 48000 - 0.3;
+    });
+    check(`player "Aaah" starting during our ${name} is detected`, at != null && at < 0.3, at != null ? `${(at * 1000).toFixed(0)} ms after onset` : 'never');
+  }
+  { // the voice-mode falling whoosh is noise: it never counts as voice
+    const tr = new VoiceTracker(); let voiced = 0;
+    frames(synth(48000, 1.0, (t) => 0.2 * (Math.random() * 2 - 1) * Math.exp(-t * 3)), 48000, (r, t) => { if (t < 0.02) tr.selfNoise(t, 0.65); if (tr.push(r, t).voiced) voiced++; });
+    check('voice-mode falling whoosh never counts as voice', voiced === 0, `${voiced} voiced frames`);
+  }
+}
+
 report('voice engine');

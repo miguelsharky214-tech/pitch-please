@@ -7,9 +7,11 @@ PITCH PLEASE! is a voice-controlled endless arcade game. Nugget, a round and ver
 | Your voice | Nugget |
 |---|---|
 | Silence | Falls (and panics) |
-| Comfortable hum | Hovers |
-| Higher pitch | Climbs |
+| A comfortable "Aaah" (or a hum, "Ooo", any steady sound) | Hovers |
+| Higher, "Eeee!" | Climbs |
 | Even higher | Climbs faster, mouth wide open |
+
+Which vowel you use doesn't matter: "Aaah" and "Eeee" at the same pitch both hover. Only *how high* you sing changes Nugget's height. Short repeated syllables ("aah, aah, aah") work too.
 
 **Pitch** controls Nugget, not loudness. Your comfortable hum is measured when you start and becomes your baseline, so the game works for low adult voices and high children's voices alike.
 
@@ -34,13 +36,13 @@ Browsers only allow the microphone on `https://` pages or `localhost`. If you op
 ### Controls
 | | Voice (default) | Touch / keyboard fallback |
 |---|---|---|
-| Fly up | Sing higher than your hum | Press and hold anywhere / **Space** / **↑** |
-| Hover | Hum at your baseline | Hold the **HOLD HOVER** pad / **→** |
+| Fly up | Go higher than your "Aaah" | Press and hold anywhere / **Space** / **↑** |
+| Hover | "Aaah" (or hum) at your comfortable pitch | Hold the **HOLD HOVER** pad / **→** |
 | Fall | Be quiet | Let go |
 | Pause | ⏸ button / **Esc** | |
 | Restart | **Enter** on the game-over screen | |
 
-Voice mode and touch mode keep **separate personal bests**.
+Voice mode and touch mode keep **separate personal bests**. To switch modes, use **Use microphone / Use touch** on the game-over screen, **Switch to microphone / touch** in the pause menu, or **Use microphone instead** on the "Tap & hold to fly!" prompt. Switching starts a new run.
 
 ---
 
@@ -117,7 +119,7 @@ Everything lives in **`js/config.js`**.
 ### Audio
 - `audio.music`, `audio.sfx`, `audio.voiceModeMusic`, `audio.voiceModeSfx`.
 
-During voice play, the music switches to **noise-only percussion**: no bass and no melody, so it can't be mistaken for a hum. Pitched effects can only *continue* a hum that is already being sung; they can never start one. The full melody plays in menus, on the game-over screen and in touch mode.
+During voice play, the music switches to **noise-only percussion**: no bass and no melody, so it can't be mistaken for a voice. Sound effects keep playing at 85 % volume. While one of the game's own effects is sounding and the player is silent, a new voice has to be steady for about 130 ms before it counts. Effects are sweeps or fast-fading plinks, so they never pass that test; a real "Aaah" does. The long falling whistle becomes an unpitched whoosh in voice mode. The full melody plays in menus, on the game-over screen and in touch mode.
 
 ---
 

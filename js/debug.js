@@ -18,7 +18,7 @@ export function attachDebug(game) {
     <div><label><input type="checkbox" id="dbgInv"> invincible</label> <label><input type="checkbox" id="dbgShapes"> collisions</label></div>
     <div>jump to score: ${[5, 15, 30, 50, 75, 100, 150].map((s) => `<button data-score="${s}">${s}</button>`).join('')}</div>
     <div>background: <input type="range" id="dbgEnv" min="0" max="120" value="0"></div>
-    <div>sfx: ${['cluck', 'boing', 'flutter', 'squeak', 'plink', 'chirp', 'slide', 'collide', 'splat', 'gameOver', 'rooster', 'eggPop', 'jingle', 'fanfare'].map((s) => `<button data-sfx="${s}">${s}</button>`).join('')}</div>
+    <div>sfx: ${['cluck', 'boing', 'flutter', 'squeak', 'plink', 'chirp', 'slide', 'collide', 'splat', 'gameOver', 'rooster', 'eggPop', 'jingle', 'fanfare', 'score'].map((s) => `<button data-sfx="${s}">${s}</button>`).join('')}</div>
     <div>music: <button data-m="menu">menu</button><button data-m="game">game</button><button data-m="voice">voice-safe</button><button data-m="off">off</button>
       int: <button data-i="0">0</button><button data-i="20">1</button><button data-i="50">2</button><button data-i="100">3</button></div>
     <div><a href="tools/sprite-preview/" target="_blank" style="color:#9ff">sprite preview ↗</a> · seed <input id="dbgSeed" size="8"> <button data-a="seed">set</button></div>

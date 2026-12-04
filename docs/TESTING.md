@@ -21,6 +21,16 @@ These are real runs, done on 4 Dec 2026 in a Linux workspace with headless Googl
 | Zone mapping, hysteresis (a wobble around the boundary gives 0 flickers), maximum climb at ≥ +7 semitones | Pass |
 | 110 Hz (adult) and 300 Hz (child) voices each hover at their own baseline | Pass |
 
+### v1.1 additions (voice engine now **80/80**)
+- **Vowels:** "Aaah", "Eeee" and "Ooo" at 110 / 220 / 330 Hz are tracked within 6 cents.
+  - This round found and fixed a real bug: bright "Eeee" vowels at 110–220 Hz were misread by 60–110 cents. The detector now takes the deepest dip within ±6 % of the first candidate.
+- Changing the vowel at the same pitch keeps Nugget hovering.
+- Short repeated syllables ("aah, aah, aah": 300 ms on, 120 ms off) stay 100 % voiced.
+- **Own sound effects leaking into the mic** (slide whistle, boing, squeak, plink, score ding, at quiet and loud levels): 0 voiced frames, so they can't make a silent chicken fly.
+- A real "Aaah" that starts during an effect is still detected within 176 ms.
+- Another real bug found and fixed: the adaptive noise gate used to learn from our own effects and from rejected voice frames. It could creep up until the player's voice was locked out. The fake-mic browser test showed this, with a hum at second 7 being ignored. The gate now only learns from untonal background and is capped. After the fix, the same test catches that hum.
+- **Sound output check (headless Chrome, analyser on the effects bus):** in voice mode, effects peak at 0.21–0.38 with music at 0.16. The score sound now plays on every obstacle.
+
 ## 2. Fairness + calibration: `node tests/fairness.test.mjs` → **16/16 pass**
 
 - **Reachability:** checked for 400 seeds × 260 gates = 103,600 consecutive pairs, with 0.28 s reaction time, 0.12 s mic latency, 62 % of max climb and 85 % of normal fall assumed. **0 impossible pairs.** The always-open band is never smaller than 0.15 of playable height.

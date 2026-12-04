@@ -35,8 +35,8 @@
     <p class="tagline">Hum. Fly. Panic.</p>
     <div class="menu-spacer"></div>
     <ul class="howto">
-      <li><b>Hum</b> to hover.</li>
-      <li><b>Sing higher</b> to fly.</li>
+      <li>Say <b>“Aaah”</b> (or hum) to hover.</li>
+      <li>Go higher, <b>“Eeee!”</b>, to fly.</li>
       <li><b>Stay quiet</b> to fall.</li>
     </ul>
     <button id="btnPlay" class="btn btn-play" type="button">PLAY</button>
@@ -55,18 +55,19 @@
 
   <!-- ============ CALIBRATION / READY PROMPT ============ -->
   <div id="prompt" class="prompt hidden" aria-live="polite">
-    <div class="bubble"><span id="promptText">Give me a hum!</span><div class="prog"><i id="promptProg"></i></div></div>
+    <div class="bubble"><span id="promptText">Say “Aaah”!</span><div class="prog"><i id="promptProg"></i></div></div>
     <p id="promptHint" class="hint"></p>
     <button id="promptTouch" class="chip chip-light hidden" type="button"><span class="ico ico-hand"></span>Play with touch</button>
+    <button id="promptMic" class="chip chip-light hidden" type="button"><span class="ico ico-mic"></span>Use microphone instead</button>
   </div>
 
   <!-- ============ MANUAL CALIBRATION ============ -->
   <section id="manualCal" class="screen dim" aria-label="Calibration">
     <div class="panel">
       <p class="step" id="calStep">STEP 1 OF 3</p>
-      <h2 id="calText">Give me a comfortable hum.</h2>
+      <h2 id="calText">Say a comfortable “Aaah”.</h2>
       <div class="cal-meter"><i id="calProg"></i></div>
-      <p class="hint" id="calHint">Hmmmm… like you're thinking about snacks.</p>
+      <p class="hint" id="calHint">Any steady sound works: “Aaah”, “Ooo” or a hum.</p>
       <div class="sens" role="radiogroup" aria-label="Sensitivity">
         <button class="chip sm" data-sens="relaxed" type="button">Relaxed</button>
         <button class="chip sm" data-sens="normal" type="button">Normal</button>
@@ -89,7 +90,7 @@
         <button id="btnRecal" class="chip" type="button">Recalibrate</button>
         <button id="btnMusic" class="chip" type="button" aria-pressed="true">Music: On</button>
         <button id="btnSfx" class="chip" type="button" aria-pressed="true">Effects: On</button>
-        <button id="btnMic" class="chip" type="button">Mic: On</button>
+        <button id="btnMic" class="chip" type="button"><span class="ico ico-hand"></span><span class="lbl">Switch to touch</span></button>
         <button id="btnHome" class="chip" type="button">Home</button>
       </div>
     </div>
@@ -109,6 +110,7 @@
       <button id="btnAgain" class="btn btn-play" type="button">PLAY AGAIN</button>
       <div class="row">
         <button id="btnShare" class="chip" type="button"><span class="ico ico-share"></span>Share</button>
+        <button id="btnSwitchMode" class="chip" type="button"><span class="ico ico-mic"></span><span class="lbl">Use microphone</span></button>
         <button id="btnGoHome" class="chip" type="button">Home</button>
       </div>
     </div>

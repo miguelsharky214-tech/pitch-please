@@ -76,6 +76,14 @@ export class PitchDetector {
       for (let t = tauMin; t < tauMax; t++) if (d[t] < best) { best = d[t]; tau = t; }
     }
 
+    // Refine: bright vowels ("Eeee") put strong upper harmonics on top of the
+    // fundamental, which carves narrow secondary dips a few samples away from the
+    // true period. Take the deepest dip within ±6 % of the first candidate.
+    if (tau > 0) {
+      const lo = Math.max(tauMin, Math.floor(tau * 0.94)), hi = Math.min(tauMax - 1, Math.ceil(tau * 1.06));
+      for (let t = lo; t <= hi; t++) if (d[t] < d[tau]) tau = t;
+    }
+
     // Parabolic interpolation for sub-sample accuracy.
     let betterTau = tau;
     if (tau > 1 && tau < tauMax) {

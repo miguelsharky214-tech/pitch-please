@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 export class UI {
   constructor() {
     this.el = {};
-    for (const id of ['menu', 'pause', 'gameover', 'micError', 'manualCal', 'shareSheet', 'prompt', 'promptText', 'promptProg', 'promptHint', 'promptTouch',
+    for (const id of ['menu', 'pause', 'gameover', 'micError', 'manualCal', 'shareSheet', 'prompt', 'promptText', 'promptProg', 'promptHint', 'promptTouch', 'promptMic', 'btnSwitchMode',
       'btnPause', 'btnHover', 'toast', 'menuBest', 'btnSound', 'btnMusic', 'btnSfx', 'btnMic', 'pauseReason', 'goMsg', 'goScore', 'goRank', 'goBest', 'goNotes', 'goMode',
       'calStep', 'calText', 'calProg', 'calHint', 'micErrText', 'shareImg', 'shStatus']) this.el[id] = $(id);
     this.toastQ = []; this.toastBusy = false;
@@ -27,7 +27,7 @@ export class UI {
     this.el.btnHover.classList.toggle('hidden', !(on && touch));
   }
 
-  prompt(text, prog = null, hint = '', touchBtn = false) {
+  prompt(text, prog = null, hint = '', touchBtn = false, micBtn = false) {
     const p = this.lastPrompt;
     if (text == null) { this.el.prompt.classList.add('hidden'); p.text = null; return; }
     this.el.prompt.classList.remove('hidden');
@@ -36,6 +36,7 @@ export class UI {
     if (p.prog !== pr) { this.el.promptProg.parentElement.style.display = prog == null ? 'none' : ''; this.el.promptProg.style.width = prog == null ? '0' : pr; p.prog = pr; }
     if (p.hint !== hint) { this.el.promptHint.textContent = hint; p.hint = hint; }
     if (p.touch !== touchBtn) { this.el.promptTouch.classList.toggle('hidden', !touchBtn); p.touch = touchBtn; }
+    if (p.mic !== micBtn) { this.el.promptMic.classList.toggle('hidden', !micBtn); p.mic = micBtn; }
   }
 
   toast(title, sub = 'ACHIEVEMENT') {
@@ -68,6 +69,14 @@ export class UI {
     this.el.goBest.textContent = d.best;
     this.el.goNotes.textContent = d.notes;
     this.el.goMode.textContent = d.mode === 'voice' ? 'VOICE' : 'TOUCH';
+    this.modeButton(this.el.btnSwitchMode, d.mode, 'Use microphone', 'Use touch');
+  }
+
+  /** Label a "switch input" button for the mode the player is NOT in. */
+  modeButton(b, mode, toMic, toTouch) {
+    const ico = b.querySelector('.ico'), lbl = b.querySelector('.lbl');
+    ico.className = 'ico ' + (mode === 'voice' ? 'ico-hand' : 'ico-mic');
+    lbl.textContent = mode === 'voice' ? toTouch : toMic;
   }
 
   manual(step, text, prog, hint) {

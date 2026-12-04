@@ -27,7 +27,7 @@ export class AudioEngine {
       this.noise = makeNoise(c);
       this.applyVolumes(0);
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); // suspended or 'interrupted'
     return this.ctx;
   }
   get now() { return this.ctx ? this.ctx.currentTime : 0; }
@@ -140,6 +140,13 @@ export class AudioEngine {
   }
   slide() {
     if (!this.ok('slide', 2.5)) return; const t = this.now;
+    if (this.voiceMode) {
+      // Voice mode: an unpitched falling "whoosh" instead of a whistle, so a long
+      // tonal sweep never overlaps the moment the player starts singing again.
+      this.noiseHit(t, 0.6, 0.22, { type: 'bandpass', f: 2600, q: 2.5, f1: 350 });
+      this.noiseHit(t + 0.05, 0.5, 0.12, { type: 'bandpass', f: 1800, q: 4, f1: 260 });
+      return;
+    }
     this.osc('sine', this.r(1300, 1500), t, 0.65, 0.12, { f1: 420, vib: 7, vibDepth: 25, attack: 0.04 });
     this.notify(0.7);
   }
@@ -192,6 +199,15 @@ export class AudioEngine {
     if (!this.ok('jingle', 1)) return; const t = this.now;
     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { this.osc('sine', f, t + i * 0.07, 0.25, 0.16); this.osc('sine', f * 4, t + i * 0.07, 0.06, 0.03); });
     this.notify(0.55);
+  }
+  /** Every obstacle passed: a short bright "pop-ding". */
+  score(n = 0) {
+    if (!this.ok('score', 0.08)) return; const t = this.now;
+    const up = (n % 5) * 0.04;
+    this.osc('triangle', 660 * (1 + up), t, 0.07, 0.16);
+    this.osc('sine', 990 * (1 + up), t + 0.05, 0.12, 0.13);
+    this.noiseHit(t, 0.03, 0.08, { type: 'highpass', f: 4000 });
+    this.notify(0.18);
   }
   click() { if (!this.ok('click', 0.05)) return; this.osc('triangle', 900, this.now, 0.05, 0.12, { f1: 600 }); }
   fanfare() {

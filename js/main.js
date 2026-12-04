@@ -84,10 +84,14 @@ ui.on('btnRestart', () => game.restart());
 ui.on('btnRecal', () => game.openCalibration('pause'));
 ui.on('btnMusic', () => { const s = Store.data.settings; s.music = !s.music; Store.save(); applySettings(); });
 ui.on('btnSfx', () => { const s = Store.data.settings; s.sfx = !s.sfx; Store.save(); applySettings(); });
-ui.on('btnMic', () => {
+// Switch input mode (pause menu, game-over screen, touch start prompt). A switch starts a fresh run.
+const switchMode = () => {
   if (game.mode === 'voice') { game.mic.stop(); game.playTouch(); } // mic off → touch mode, mic released
   else game.playVoice();
-});
+};
+ui.on('btnMic', switchMode);
+ui.on('btnSwitchMode', switchMode);
+ui.on('promptMic', () => game.playVoice());
 ui.on('btnHome', () => game.goHome());
 ui.on('btnAgain', () => game.restart());
 ui.on('btnGoHome', () => game.goHome());
@@ -129,7 +133,12 @@ hb.addEventListener('pointerdown', (e) => {
 });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) hb.addEventListener(ev, () => { game.hold.hover = false; hb.classList.remove('active'); });
 document.addEventListener('contextmenu', (e) => e.preventDefault());
-document.addEventListener('pointerdown', () => { audio.init(); music.ensure(); }, { once: true });
+// Any user gesture (re)starts audio: browsers may create or leave the AudioContext suspended,
+// and some (Safari, some Windows device switches) interrupt it later.
+const wake = () => { audio.init(); music.ensure(); };
+document.addEventListener('pointerdown', wake, true);
+document.addEventListener('keydown', wake, true);
+document.addEventListener('touchend', wake, true);
 
 // ---------------------------------------------------------------- keyboard
 window.addEventListener('keydown', (e) => {

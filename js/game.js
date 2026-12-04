@@ -84,7 +84,7 @@ export class Game {
     if (!ok) { this.showMicError(); return; }
     this.tracker.reset();
     this.audio.setVoiceMode(true); this.music.voiceSafe = true;
-    this.ui.prompt('Give me a hum!', this.sessionCalibrated ? null : 0, '', false);
+    this.ui.prompt('Say “Aaah”!', this.sessionCalibrated ? null : 0, '', false);
     this.readyT = 0;
   }
 
@@ -95,7 +95,7 @@ export class Game {
     this.audio.setVoiceMode(false); this.music.voiceSafe = false;
     this.audio.cluck();
     this.startRun('touch');
-    this.ui.prompt('Tap & hold to fly!', null, 'Release to fall.', false);
+    this.ui.prompt('Tap & hold to fly!', null, 'Release to fall.', false, true);
   }
 
   restart() {
@@ -103,8 +103,8 @@ export class Game {
     this.audio.eggPop();
     if (this.mode === 'voice' && this.mic.state !== 'on') { this.playVoice(); return; }
     this.startRun(this.mode);
-    if (this.mode === 'voice') this.ui.prompt('Give me a hum!', null, '', false);
-    else this.ui.prompt('Tap & hold to fly!', null, '', false);
+    if (this.mode === 'voice') this.ui.prompt('Say “Aaah”!', null, '', false);
+    else this.ui.prompt('Tap & hold to fly!', null, '', false, true);
   }
 
   startRun(mode) {
@@ -157,7 +157,7 @@ export class Game {
     this.prevState = this.state;
     this.state = 'paused';
     this.ui.el.pauseReason.textContent = reason;
-    this.ui.el.btnMic.textContent = this.mode === 'voice' ? 'Mic: On' : 'Mic: Off';
+    this.ui.modeButton(this.ui.el.btnMic, this.mode, 'Switch to microphone', 'Switch to touch');
     this.ui.only('pause');
     this.hold.ascend = 0; this.hold.hover = false;
   }
@@ -185,7 +185,7 @@ export class Game {
     this.calFrom = from;
     this.ui.only('manualCal');
     this.ui.setSensitivity(this.mapper.sensName);
-    this.ui.manual(1, 'Give me a comfortable hum.', 0, 'Waiting for the microphone…');
+    this.ui.manual(1, 'Say a comfortable “Aaah”.', 0, 'Waiting for the microphone…');
     const ok = await this.mic.start(this.audio.ctx);
     if (!ok) { this.showMicError(); return; }
     this.mode = 'voice';
@@ -239,8 +239,8 @@ export class Game {
       this.readyT += dt;
       if (!this.sessionCalibrated) {
         const hz = this.autoCal.push(this.voice, dt);
-        const hint = this.readyT > CONFIG.calibration.autoHintAfter ? 'Hum one steady note — "hmmmm".' : '';
-        this.ui.prompt(this.voice.voiced ? 'Keep humming…' : 'Give me a hum!', this.autoCal.progress(), hint, this.readyT > CONFIG.calibration.autoHintAfter);
+        const hint = this.readyT > CONFIG.calibration.autoHintAfter ? 'Hold one steady “Aaaaah” (or hum).' : 'Any steady sound: “Aaah”, “Ooo” or a hum.';
+        this.ui.prompt(this.voice.voiced ? 'Keep going… Aaaah…' : 'Say “Aaah”!', this.autoCal.progress(), hint, this.readyT > CONFIG.calibration.autoHintAfter);
         if (hz) {
           this.mapper.setBaselineHz(hz);
           Store.data.calibration = { ...(Store.data.calibration?.manual ? Store.data.calibration : {}), baselineHz: hz, manual: !!Store.data.calibration?.manual };
@@ -250,7 +250,7 @@ export class Game {
           this.comic('Perfect!', 0.6, 'go', true);
         }
       } else if (this.voice.voiced) this.takeoff();
-      else this.ui.prompt('Give me a hum!', null, this.readyT > 4 ? 'Hum to start flying.' : '', this.readyT > 4);
+      else this.ui.prompt('Say “Aaah”!', null, this.readyT > 4 ? 'Say “Aaah” to start flying.' : '', this.readyT > 4);
     }
     if (st === 'calibrate') this.updateManualCal(dt);
 
@@ -287,11 +287,11 @@ export class Game {
     const mc = this.manualCal;
     const res = mc.push(this.voice, dt);
     const hints = {
-      1: this.voice.voiced ? 'Nice — hold it…' : 'Hmmmm… like you\'re thinking about snacks.',
-      2: this.voice.voiced ? 'Higher… hold it!' : 'Like a surprised "Oooh?"',
+      1: this.voice.voiced ? 'Nice — hold it…' : 'Any steady sound works: “Aaah”, “Ooo” or a hum.',
+      2: this.voice.voiced ? 'Higher… hold it!' : 'Like a surprised “Eeee?!”',
     };
-    if (mc.step === 1) this.ui.manual(1, 'Give me a comfortable hum.', mc.progress(), mc.timedOut() ? 'Hum a little louder, close to the mic.' : hints[1]);
-    else if (mc.step === 2) this.ui.manual(2, 'Now sing a little higher.', mc.progress(), mc.timedOut() ? 'A few notes higher than your hum.' : hints[2]);
+    if (mc.step === 1) this.ui.manual(1, 'Say a comfortable “Aaah”.', mc.progress(), mc.timedOut() ? 'A little louder, closer to the mic.' : hints[1]);
+    else if (mc.step === 2) this.ui.manual(2, 'Now go higher: “Eeee!”', mc.progress(), mc.timedOut() ? 'A few notes higher than your “Aaah”.' : hints[2]);
     if (res && !this.calSaved) {
       this.calSaved = true;
       this.mapper.setBaselineHz(res.baselineHz);
@@ -355,7 +355,7 @@ export class Game {
       if (practice || this.invincible) {
         this.body.y = (L.floorY - L.r) / L.Hp; this.body.vy = -0.42;
         this.audio.boing();
-        this.comic(this.mode === 'voice' ? 'Hum to fly!' : 'Hold to fly!', 0.5, 'practice', true);
+        this.comic(this.mode === 'voice' ? 'Say Aaah!' : 'Hold to fly!', 0.5, 'practice', true);
         this.particles.burst('puff', cx, L.floorY, 3, () => ({ vx: (Math.random() - 0.5) * 60, vy: -20, life: 0.5, size: 10 }));
       } else { this.die('ground'); return; }
     }
@@ -394,7 +394,7 @@ export class Game {
       n.want(this.silentFor > 0.25 && this.body.vy > 0.12 ? 'fall' : 'hover');
       if (this.silentFor > 0.75 && this.body.vy > 0.3) {
         this.comic(COMIC.fall[0], 0.5, 'fall');
-        if (this.mode !== 'voice') this.audio.slide(); // keep pitched whistles out of the mic
+        this.audio.slide(); // safe in voice mode: our own sounds can never START a hum (tracker.blockOnset)
       }
     } else if (cmd === CMD.HOVER || cmd === CMD.LOW) {
       if (this.lastZone === 'fall' && this.silentFor > 0.6) this.audio.flutter();
@@ -403,7 +403,7 @@ export class Game {
       if (this.hoverFor > 1.3) this.comic(COMIC.low[0], 0.35, 'low');
       if (this.hoverFor > 2.5 && Math.random() < dt * 0.4) this.audio.flutter();
     } else {
-      if (this.silentFor > 0.5) this.audio.boing();
+      if (this.silentFor > 0.35) this.audio.boing();
       this.silentFor = 0; this.hoverFor = 0;
       if (strength > 0.8) {
         if (n.state !== 'high') { this.comic(COMIC.high[0], 1, 'high'); this.audio.squeak(); }
@@ -419,6 +419,7 @@ export class Game {
     g.scored = true;
     this.score++;
     this.scorePulse = 1;
+    if (this.score % 10 !== 0) this.audio.score(this.score);
     const L = this.L;
     // near miss
     if (g.nearMin < L.r * CONFIG.world.nearMissPx && g.nearMin >= 0) {
