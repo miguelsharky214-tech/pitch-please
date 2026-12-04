@@ -7,11 +7,11 @@ PITCH PLEASE! is a voice-controlled endless arcade game. Nugget, a round and ver
 | Your voice | Nugget |
 |---|---|
 | Silence | Falls (and panics) |
-| A comfortable "Aaah" (or a hum, "Ooo", any steady sound) | Hovers |
-| Higher, "Eeee!" | Climbs |
-| Even higher | Climbs faster, mouth wide open |
+| "Bawk bawk bawk…" at a comfortable pitch | Hovers |
+| A higher "BAWK!" | Climbs |
+| An even higher "BAAAWK!!" | Climbs faster, mouth wide open |
 
-Which vowel you use doesn't matter: "Aaah" and "Eeee" at the same pitch both hover. Only *how high* you sing changes Nugget's height. Short repeated syllables ("aah, aah, aah") work too.
+The game tells players to say **"Bawk"**, but any voiced sound works: a long "Baaawk", "Aaah", or a hum. Only *how high* you say it changes Nugget's height. Nugget tolerates gaps of up to 0.22 s between bawks (`physics.voiceGrace`), so "bawk… bawk… bawk" at about 3 per second keeps flying.
 
 **Pitch** controls Nugget, not loudness. Your comfortable hum is measured when you start and becomes your baseline, so the game works for low adult voices and high children's voices alike.
 
@@ -36,8 +36,8 @@ Browsers only allow the microphone on `https://` pages or `localhost`. If you op
 ### Controls
 | | Voice (default) | Touch / keyboard fallback |
 |---|---|---|
-| Fly up | Go higher than your "Aaah" | Press and hold anywhere / **Space** / **↑** |
-| Hover | "Aaah" (or hum) at your comfortable pitch | Hold the **HOLD HOVER** pad / **→** |
+| Fly up | A higher "BAWK!" | Press and hold anywhere / **Space** / **↑** |
+| Hover | "Bawk bawk…" at your comfortable pitch | Hold the **HOLD HOVER** pad / **→** |
 | Fall | Be quiet | Let go |
 | Pause | ⏸ button / **Esc** | |
 | Restart | **Enter** on the game-over screen | |

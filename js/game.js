@@ -84,7 +84,7 @@ export class Game {
     if (!ok) { this.showMicError(); return; }
     this.tracker.reset();
     this.audio.setVoiceMode(true); this.music.voiceSafe = true;
-    this.ui.prompt('Say “Aaah”!', this.sessionCalibrated ? null : 0, '', false);
+    this.ui.prompt('Say “Bawk”!', this.sessionCalibrated ? null : 0, '', false);
     this.readyT = 0;
   }
 
@@ -103,7 +103,7 @@ export class Game {
     this.audio.eggPop();
     if (this.mode === 'voice' && this.mic.state !== 'on') { this.playVoice(); return; }
     this.startRun(this.mode);
-    if (this.mode === 'voice') this.ui.prompt('Say “Aaah”!', null, '', false);
+    if (this.mode === 'voice') this.ui.prompt('Say “Bawk”!', null, '', false);
     else this.ui.prompt('Tap & hold to fly!', null, '', false, true);
   }
 
@@ -185,7 +185,7 @@ export class Game {
     this.calFrom = from;
     this.ui.only('manualCal');
     this.ui.setSensitivity(this.mapper.sensName);
-    this.ui.manual(1, 'Say a comfortable “Aaah”.', 0, 'Waiting for the microphone…');
+    this.ui.manual(1, 'Say a comfortable “Baaawk”.', 0, 'Waiting for the microphone…');
     const ok = await this.mic.start(this.audio.ctx);
     if (!ok) { this.showMicError(); return; }
     this.mode = 'voice';
@@ -239,8 +239,8 @@ export class Game {
       this.readyT += dt;
       if (!this.sessionCalibrated) {
         const hz = this.autoCal.push(this.voice, dt);
-        const hint = this.readyT > CONFIG.calibration.autoHintAfter ? 'Hold one steady “Aaaaah” (or hum).' : 'Any steady sound: “Aaah”, “Ooo” or a hum.';
-        this.ui.prompt(this.voice.voiced ? 'Keep going… Aaaah…' : 'Say “Aaah”!', this.autoCal.progress(), hint, this.readyT > CONFIG.calibration.autoHintAfter);
+        const hint = this.readyT > CONFIG.calibration.autoHintAfter ? 'Try one long “Baaaawk”.' : '“Bawk bawk bawk” at a comfortable pitch.';
+        this.ui.prompt(this.voice.voiced ? 'Keep going… bawk bawk!' : 'Say “Bawk”!', this.autoCal.progress(), hint, this.readyT > CONFIG.calibration.autoHintAfter);
         if (hz) {
           this.mapper.setBaselineHz(hz);
           Store.data.calibration = { ...(Store.data.calibration?.manual ? Store.data.calibration : {}), baselineHz: hz, manual: !!Store.data.calibration?.manual };
@@ -250,7 +250,7 @@ export class Game {
           this.comic('Perfect!', 0.6, 'go', true);
         }
       } else if (this.voice.voiced) this.takeoff();
-      else this.ui.prompt('Say “Aaah”!', null, this.readyT > 4 ? 'Say “Aaah” to start flying.' : '', this.readyT > 4);
+      else this.ui.prompt('Say “Bawk”!', null, this.readyT > 4 ? 'Say “Bawk” to start flying.' : '', this.readyT > 4);
     }
     if (st === 'calibrate') this.updateManualCal(dt);
 
@@ -287,11 +287,11 @@ export class Game {
     const mc = this.manualCal;
     const res = mc.push(this.voice, dt);
     const hints = {
-      1: this.voice.voiced ? 'Nice — hold it…' : 'Any steady sound works: “Aaah”, “Ooo” or a hum.',
-      2: this.voice.voiced ? 'Higher… hold it!' : 'Like a surprised “Eeee?!”',
+      1: this.voice.voiced ? 'Nice — keep bawking…' : 'A long “Baaawk” or “bawk bawk bawk” works best.',
+      2: this.voice.voiced ? 'Higher… keep going!' : 'Like a startled chicken: “BAWK?!”',
     };
-    if (mc.step === 1) this.ui.manual(1, 'Say a comfortable “Aaah”.', mc.progress(), mc.timedOut() ? 'A little louder, closer to the mic.' : hints[1]);
-    else if (mc.step === 2) this.ui.manual(2, 'Now go higher: “Eeee!”', mc.progress(), mc.timedOut() ? 'A few notes higher than your “Aaah”.' : hints[2]);
+    if (mc.step === 1) this.ui.manual(1, 'Say a comfortable “Baaawk”.', mc.progress(), mc.timedOut() ? 'A little louder, closer to the mic.' : hints[1]);
+    else if (mc.step === 2) this.ui.manual(2, 'Now a higher “BAWK!”', mc.progress(), mc.timedOut() ? 'A few notes higher than your first “Bawk”.' : hints[2]);
     if (res && !this.calSaved) {
       this.calSaved = true;
       this.mapper.setBaselineHz(res.baselineHz);
@@ -355,7 +355,7 @@ export class Game {
       if (practice || this.invincible) {
         this.body.y = (L.floorY - L.r) / L.Hp; this.body.vy = -0.42;
         this.audio.boing();
-        this.comic(this.mode === 'voice' ? 'Say Aaah!' : 'Hold to fly!', 0.5, 'practice', true);
+        this.comic(this.mode === 'voice' ? 'Say Bawk!' : 'Hold to fly!', 0.5, 'practice', true);
         this.particles.burst('puff', cx, L.floorY, 3, () => ({ vx: (Math.random() - 0.5) * 60, vy: -20, life: 0.5, size: 10 }));
       } else { this.die('ground'); return; }
     }

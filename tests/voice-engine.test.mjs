@@ -1,7 +1,7 @@
 // Voice engine tests with synthetic audio.  Run:  node tests/voice-engine.test.mjs
 import { PitchDetector } from '../js/pitchDetector.js';
 import { VoiceTracker } from '../js/voiceTracker.js';
-import { VoiceMapper } from '../js/calibration.js';
+import { VoiceMapper, AutoCalibrator } from '../js/calibration.js';
 import { report, check } from './harness.mjs';
 
 const N = 2048;
@@ -115,8 +115,8 @@ for (const amp of [0.003, 0.02, 0.08, 0.25]) {
   let v;
   for (let i = 0; i < 6; i++) v = tr.push({ freq: 0, confidence: 0, rms: 0.001 }, (t += 1 / 60)); // 100 ms
   check('100 ms vocal dropout tolerated (grace)', v.voiced === true);
-  for (let i = 0; i < 12; i++) v = tr.push({ freq: 0, confidence: 0, rms: 0.001 }, (t += 1 / 60)); // +200 ms
-  check('300 ms silence → falls', v.voiced === false);
+  for (let i = 0; i < 18; i++) v = tr.push({ freq: 0, confidence: 0, rms: 0.001 }, (t += 1 / 60)); // +200 ms
+  check('≈400 ms silence → falls', v.voiced === false);
 }
 {
   // onset latency: silence then hum, measured in signal time (window centre delay included)
@@ -236,6 +236,41 @@ for (const [name, fm] of Object.entries(VOWELS)) {
     frames(synth(48000, 1.0, (t) => 0.2 * (Math.random() * 2 - 1) * Math.exp(-t * 3)), 48000, (r, t) => { if (t < 0.02) tr.selfNoise(t, 0.65); if (tr.push(r, t).voiced) voiced++; });
     check('voice-mode falling whoosh never counts as voice', voiced === 0, `${voiced} voiced frames`);
   }
+}
+
+// ------------------------------------------------------------ 9. "Bawk bawk bawk" (the word players are told to say)
+function bawks(f0, perSec, voicedMs, amp = 0.15) {
+  const aw = vowel(f0, [[570, 80], [840, 90], [2410, 160]], amp);
+  const period = 1 / perSec;
+  return (t) => {
+    const x = aw(t);
+    const ph = t % period, vd = voicedMs / 1000;
+    if (ph < 0.02) return amp * 0.6 * (Math.random() * 2 - 1) * (1 - ph / 0.02);            // "B" burst
+    if (ph < 0.02 + vd) { const k = Math.min(1, (ph - 0.02) / 0.02, (0.02 + vd - ph) / 0.03); return x * k; } // "aw"
+    if (ph < 0.05 + vd) return amp * 0.4 * (Math.random() * 2 - 1);                           // "k" release
+    return 0.0005 * (Math.random() - 0.5);
+  };
+}
+for (const [rate, ms] of [[3, 200], [3.5, 170], [2.5, 220]]) {
+  const tr = new VoiceTracker(); const mp = new VoiceMapper(); mp.setBaselineHz(170);
+  let hov = 0, total = 0;
+  frames(synth(48000, 3, bawks(170, rate, ms)), 48000, (r, t) => { const m = mp.map(tr.push(r, t)); if (t > 0.4) { total++; if (m.zone === 'hover') hov++; } });
+  check(`“bawk bawk bawk” (${rate}/s, ${ms} ms each) keeps Nugget hovering`, hov / total > 0.9, `${hov}/${total} frames hover`);
+}
+{
+  const tr = new VoiceTracker(); const mp = new VoiceMapper(); mp.setBaselineHz(170); let fly = 0, total = 0;
+  frames(synth(48000, 3, bawks(170 * Math.pow(2, 6 / 12), 3, 200)), 48000, (r, t) => { const m = mp.map(tr.push(r, t)); if (t > 0.4) { total++; if (m.zone === 'fly') fly++; } });
+  check('higher “BAWK! BAWK!” climbs', fly / total > 0.9, `${fly}/${total} frames fly`);
+}
+{
+  const tr = new VoiceTracker(); const ac = new AutoCalibrator(); let hz = 0, at = 0;
+  frames(synth(48000, 4, bawks(170, 3, 200)), 48000, (r, t) => { const v = tr.push(r, t); if (!hz) { hz = ac.push(v, 1 / 60); at = t; } });
+  check('auto-calibration works from “bawk bawk bawk”', hz && Math.abs(cents(hz, 170)) < 40, hz ? `${hz.toFixed(1)} Hz after ${at.toFixed(2)} s` : 'no baseline');
+}
+{
+  const tr = new VoiceTracker(); let landed = null; const b = bawks(170, 3, 200);
+  frames(synth(48000, 2, (t) => (t < 1 ? b(t) : 0.0005 * (Math.random() - 0.5))), 48000, (r, t) => { const v = tr.push(r, t); if (t > 1 && landed == null && !v.voiced) landed = t - 1; });
+  check('stopping the bawks → falls within ≈0.35 s', landed != null && landed < 0.35, `${(landed * 1000).toFixed(0)} ms`);
 }
 
 report('voice engine');

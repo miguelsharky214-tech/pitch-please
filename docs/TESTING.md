@@ -31,6 +31,13 @@ These are real runs, done on 4 Dec 2026 in a Linux workspace with headless Googl
 - Another real bug found and fixed: the adaptive noise gate used to learn from our own effects and from rejected voice frames. It could creep up until the player's voice was locked out. The fake-mic browser test showed this, with a hum at second 7 being ignored. The gate now only learns from untonal background and is capped. After the fix, the same test catches that hum.
 - **Sound output check (headless Chrome, analyser on the effects bus):** in voice mode, effects peak at 0.21–0.38 with music at 0.16. The score sound now plays on every obstacle.
 
+### v1.2: "Bawk" (voice engine now **86/86**)
+- A synthetic "bawk bawk bawk" (B burst + "aw" vowel + k release, at 2.5, 3 and 3.5 per second) hovers in 100 % of frames.
+- A higher "BAWK!" climbs in 100 % of frames.
+- Auto-calibration finds the baseline from bawks in about 1 s.
+- When the bawks stop, Nugget starts falling within 0.35 s.
+- The gap tolerance is now 0.22 s (was 0.15 s), which covers the breaks between bawks.
+
 ## 2. Fairness + calibration: `node tests/fairness.test.mjs` → **16/16 pass**
 
 - **Reachability:** checked for 400 seeds × 260 gates = 103,600 consecutive pairs, with 0.28 s reaction time, 0.12 s mic latency, 62 % of max climb and 85 % of normal fall assumed. **0 impossible pairs.** The always-open band is never smaller than 0.15 of playable height.

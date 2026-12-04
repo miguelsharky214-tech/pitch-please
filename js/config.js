@@ -7,7 +7,7 @@
 // =====================================================================
 
 export const CONFIG = {
-  version: '1.1.0',
+  version: '1.2.0',
   title: 'PITCH PLEASE!',
   tagline: 'Hum. Fly. Panic.',
   gameUrl: 'https://miguelsharky214-tech.github.io/pitch-please/',
@@ -42,7 +42,7 @@ export const CONFIG = {
     accel: 11,               // 1/s — how quickly velocity reaches target
     hoverAccel: 16,          // stronger damping while hovering → stable
     touchAscentFrac: 0.78,
-    voiceGrace: 0.15,        // s — vocal interruptions tolerated (120–180 ms)
+    voiceGrace: 0.22,        // s — gaps tolerated (the breaks between “bawk… bawk… bawk”)
     ceilingBounce: 0.25,
   },
 
@@ -179,9 +179,9 @@ export const GAME_OVER_MESSAGES = [
 ];
 
 export const COMIC = {
-  low: ['Hmmmm...'],
-  ascend: ['Eeeee!'],
-  high: ['EEEEEEE!'],
+  low: ['Bawk bawk...'],
+  ascend: ['BAWK!'],
+  high: ['BAAAWK!!'],
   fall: ['Uh-oh!'],
   near: ['PHEW!'],
   bonk: ['BONK!'],
