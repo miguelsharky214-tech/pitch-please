@@ -1,0 +1,282 @@
+{
+ "animations": {
+  "chicken_hover": {
+   "src": "assets/chicken/chicken_hover.png",
+   "frames": 4,
+   "w": 174,
+   "h": 180,
+   "pad": 4,
+   "ax": 85.8,
+   "ay": 89.8,
+   "fps": 8,
+   "anchor": "centroid",
+   "note": "half-closed eyes, puckered humming mouth",
+   "scale": 0.66
+  },
+  "chicken_scream": {
+   "src": "assets/chicken/chicken_scream.png",
+   "frames": 4,
+   "w": 177,
+   "h": 182,
+   "pad": 4,
+   "ax": 89.4,
+   "ay": 89.2,
+   "fps": 12,
+   "anchor": "centroid",
+   "note": "enormous mouth - ascend / high pitch",
+   "scale": 0.66
+  },
+  "chicken_fall": {
+   "src": "assets/chicken/chicken_fall.png",
+   "frames": 4,
+   "w": 173,
+   "h": 163,
+   "pad": 4,
+   "ax": 83.5,
+   "ay": 85.1,
+   "fps": 12,
+   "anchor": "centroid",
+   "note": "panicked falling",
+   "scale": 0.66
+  },
+  "chicken_crash": {
+   "src": "assets/chicken/chicken_crash.png",
+   "frames": 2,
+   "w": 195,
+   "h": 136,
+   "pad": 4,
+   "ax": 97.4,
+   "ay": 132.0,
+   "fps": 10,
+   "anchor": "bottom",
+   "note": "impact squash + flattened",
+   "scale": 0.66
+  },
+  "chicken_dizzy": {
+   "src": "assets/chicken/chicken_dizzy.png",
+   "frames": 2,
+   "w": 182,
+   "h": 164,
+   "pad": 4,
+   "ax": 91.1,
+   "ay": 159.8,
+   "fps": 4,
+   "anchor": "bottom",
+   "note": "dizzy spiral eyes",
+   "scale": 0.66
+  },
+  "hay_hanging": {
+   "src": "assets/obstacles/hay_hanging.png",
+   "frames": 4,
+   "w": 187,
+   "h": 228,
+   "pad": 4,
+   "ax": 95.1,
+   "ay": 123.3,
+   "fps": 6,
+   "anchor": "centroid",
+   "note": "hanging bale with red ropes",
+   "scale": 0.78014
+  },
+  "hay_ground": {
+   "src": "assets/obstacles/hay_ground.png",
+   "frames": 4,
+   "w": 276,
+   "h": 198,
+   "pad": 4,
+   "ax": 137.9,
+   "ay": 194.0,
+   "fps": 6,
+   "anchor": "bottom",
+   "note": "ground haystack",
+   "scale": 0.92683
+  },
+  "windmill": {
+   "src": "assets/obstacles/windmill.png",
+   "frames": 4,
+   "w": 241,
+   "h": 268,
+   "pad": 4,
+   "ax": 120.4,
+   "ay": 264.0,
+   "fps": 8,
+   "anchor": "bottom",
+   "note": "red windmill (blades baked per frame)",
+   "scale": 0.97015
+  },
+  "scarecrow": {
+   "src": "assets/obstacles/scarecrow.png",
+   "frames": 4,
+   "w": 240,
+   "h": 268,
+   "pad": 4,
+   "ax": 120.1,
+   "ay": 264.0,
+   "fps": 5,
+   "anchor": "bottom",
+   "note": "flailing scarecrow",
+   "scale": 0.86957
+  },
+  "note_single": {
+   "src": "assets/collectibles/note_single.png",
+   "frames": 4,
+   "w": 88,
+   "h": 104,
+   "pad": 4,
+   "ax": 42.4,
+   "ay": 55.4,
+   "fps": 8,
+   "anchor": "centroid",
+   "note": "spinning golden note",
+   "scale": 0.39184
+  },
+  "note_double": {
+   "src": "assets/collectibles/note_double.png",
+   "frames": 4,
+   "w": 117,
+   "h": 112,
+   "pad": 4,
+   "ax": 64.6,
+   "ay": 61.0,
+   "fps": 8,
+   "anchor": "centroid",
+   "note": "golden double note",
+   "scale": 0.55319
+  },
+  "fx_sparkle": {
+   "src": "assets/effects/fx_sparkle.png",
+   "frames": 2,
+   "w": 135,
+   "h": 128,
+   "pad": 4,
+   "ax": 66.3,
+   "ay": 55.2,
+   "fps": 12,
+   "anchor": "centroid",
+   "note": "sparkle",
+   "scale": 0.62176
+  },
+  "fx_burst": {
+   "src": "assets/effects/fx_burst.png",
+   "frames": 1,
+   "w": 160,
+   "h": 158,
+   "pad": 4,
+   "ax": 81.9,
+   "ay": 80.6,
+   "fps": 1,
+   "anchor": "centroid",
+   "note": "star burst",
+   "scale": 0.69444
+  },
+  "fx_ring": {
+   "src": "assets/effects/fx_ring.png",
+   "frames": 1,
+   "w": 163,
+   "h": 158,
+   "pad": 4,
+   "ax": 78.0,
+   "ay": 80.2,
+   "fps": 1,
+   "anchor": "centroid",
+   "note": "star ring",
+   "scale": 0.625
+  },
+  "fx_poof": {
+   "src": "assets/effects/fx_poof.png",
+   "frames": 1,
+   "w": 156,
+   "h": 128,
+   "pad": 4,
+   "ax": 80.1,
+   "ay": 67.3,
+   "fps": 1,
+   "anchor": "centroid",
+   "note": "dust poof",
+   "scale": 0.77922
+  },
+  "fx_feather_boom": {
+   "src": "assets/effects/fx_feather_boom.png",
+   "frames": 1,
+   "w": 215,
+   "h": 198,
+   "pad": 4,
+   "ax": 106.3,
+   "ay": 100.6,
+   "fps": 1,
+   "anchor": "centroid",
+   "note": "feather explosion",
+   "scale": 0.69091
+  },
+  "fx_feathers": {
+   "src": "assets/effects/fx_feathers.png",
+   "frames": 2,
+   "w": 149,
+   "h": 158,
+   "pad": 4,
+   "ax": 76.2,
+   "ay": 86.0,
+   "fps": 8,
+   "anchor": "centroid",
+   "note": "floating feathers",
+   "scale": 0.61728
+  }
+ },
+ "images": {
+  "clouds": [
+   {
+    "src": "assets/backgrounds/cloud_0.png",
+    "w": 278,
+    "h": 126
+   },
+   {
+    "src": "assets/backgrounds/cloud_1.png",
+    "w": 278,
+    "h": 110
+   },
+   {
+    "src": "assets/backgrounds/cloud_2.png",
+    "w": 201,
+    "h": 97
+   },
+   {
+    "src": "assets/backgrounds/cloud_3.png",
+    "w": 194,
+    "h": 85
+   },
+   {
+    "src": "assets/backgrounds/cloud_4.png",
+    "w": 150,
+    "h": 67
+   },
+   {
+    "src": "assets/backgrounds/cloud_5.png",
+    "w": 99,
+    "h": 40
+   },
+   {
+    "src": "assets/backgrounds/cloud_6.png",
+    "w": 96,
+    "h": 45
+   }
+  ],
+  "hills": {
+   "src": "assets/backgrounds/hills.png",
+   "w": 1200,
+   "h": 107,
+   "tile": "mirror"
+  },
+  "farmland": {
+   "src": "assets/backgrounds/farmland.png",
+   "w": 1200,
+   "h": 141,
+   "tile": "mirror"
+  },
+  "fence": {
+   "src": "assets/backgrounds/fence.png",
+   "w": 1100,
+   "h": 157,
+   "tile": "mirror"
+  }
+ }
+}

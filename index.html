@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>PITCH PLEASE! — Hum. Fly. Panic.</title>
+<meta name="description" content="A voice-controlled arcade game. Hum to hover, sing higher to fly, stay quiet to fall. Your voice stays on your device.">
+<meta name="theme-color" content="#22D3EE">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PITCH PLEASE! — Hum. Fly. Panic.">
+<meta property="og:description" content="Fly a very dramatic chicken using only your voice. Can you beat my score?">
+<meta property="og:url" content="https://miguelsharky214-tech.github.io/pitch-please/">
+<meta property="og:image" content="https://miguelsharky214-tech.github.io/pitch-please/assets/branding/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://miguelsharky214-tech.github.io/pitch-please/assets/branding/og-image.png">
+<link rel="icon" type="image/png" href="assets/branding/icon-192.png">
+<link rel="apple-touch-icon" href="assets/branding/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="assets/fonts/fredoka-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/atlas.json" as="fetch" crossorigin>
+<link rel="preload" href="assets/chicken/chicken_hover.png" as="image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game" aria-label="Pitch Please game" role="img"></canvas>
+
+  <!-- ============ MAIN MENU ============ -->
+  <section id="menu" class="screen show" aria-label="Main menu">
+    <h1 class="title" aria-label="Pitch Please!"><span class="t1">PITCH</span><span class="t2">PLEASE!</span></h1>
+    <p class="tagline">Hum. Fly. Panic.</p>
+    <div class="menu-spacer"></div>
+    <ul class="howto">
+      <li><b>Hum</b> to hover.</li>
+      <li><b>Sing higher</b> to fly.</li>
+      <li><b>Stay quiet</b> to fall.</li>
+    </ul>
+    <button id="btnPlay" class="btn btn-play" type="button">PLAY</button>
+    <div class="menu-row">
+      <button id="btnCalibrate" class="chip" type="button"><span class="ico ico-mic"></span>Calibrate</button>
+      <button id="btnSound" class="chip" type="button" aria-pressed="true"><span class="ico ico-sound"></span><span class="lbl">Sound</span></button>
+      <button id="btnTouch" class="chip" type="button"><span class="ico ico-hand"></span>Touch Mode</button>
+    </div>
+    <p class="privacy">Your voice stays on your device.</p>
+    <p class="best" id="menuBest"></p>
+  </section>
+
+  <!-- ============ IN-GAME BUTTONS ============ -->
+  <button id="btnPause" class="round-btn hidden" type="button" aria-label="Pause"><span class="pause-ico"></span></button>
+  <button id="btnHover" class="hover-pad hidden" type="button" aria-label="Hold to hover">HOLD<br>HOVER</button>
+
+  <!-- ============ CALIBRATION / READY PROMPT ============ -->
+  <div id="prompt" class="prompt hidden" aria-live="polite">
+    <div class="bubble"><span id="promptText">Give me a hum!</span><div class="prog"><i id="promptProg"></i></div></div>
+    <p id="promptHint" class="hint"></p>
+    <button id="promptTouch" class="chip chip-light hidden" type="button"><span class="ico ico-hand"></span>Play with touch</button>
+  </div>
+
+  <!-- ============ MANUAL CALIBRATION ============ -->
+  <section id="manualCal" class="screen dim" aria-label="Calibration">
+    <div class="panel">
+      <p class="step" id="calStep">STEP 1 OF 3</p>
+      <h2 id="calText">Give me a comfortable hum.</h2>
+      <div class="cal-meter"><i id="calProg"></i></div>
+      <p class="hint" id="calHint">Hmmmm… like you're thinking about snacks.</p>
+      <div class="sens" role="radiogroup" aria-label="Sensitivity">
+        <button class="chip sm" data-sens="relaxed" type="button">Relaxed</button>
+        <button class="chip sm" data-sens="normal" type="button">Normal</button>
+        <button class="chip sm" data-sens="sensitive" type="button">Sensitive</button>
+      </div>
+      <div class="row">
+        <button id="calSkip" class="chip" type="button">Done</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PAUSE ============ -->
+  <section id="pause" class="screen dim" aria-label="Paused">
+    <div class="panel">
+      <h2>PAUSED</h2>
+      <p class="hint" id="pauseReason"></p>
+      <button id="btnResume" class="btn btn-play" type="button">RESUME</button>
+      <div class="grid2">
+        <button id="btnRestart" class="chip" type="button">Restart</button>
+        <button id="btnRecal" class="chip" type="button">Recalibrate</button>
+        <button id="btnMusic" class="chip" type="button" aria-pressed="true">Music: On</button>
+        <button id="btnSfx" class="chip" type="button" aria-pressed="true">Effects: On</button>
+        <button id="btnMic" class="chip" type="button">Mic: On</button>
+        <button id="btnHome" class="chip" type="button">Home</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ GAME OVER ============ -->
+  <section id="gameover" class="screen" aria-label="Game over">
+    <div class="panel go-panel">
+      <p class="go-msg" id="goMsg">Gravity wins again.</p>
+      <div class="go-score"><span id="goScore">0</span><small>OBSTACLES</small></div>
+      <p class="go-rank" id="goRank">FIRST FLIGHT</p>
+      <div class="go-stats">
+        <div><b id="goBest">0</b><span>BEST</span></div>
+        <div><b id="goNotes">0</b><span>NOTES</span></div>
+        <div><b id="goMode">VOICE</b><span>MODE</span></div>
+      </div>
+      <button id="btnAgain" class="btn btn-play" type="button">PLAY AGAIN</button>
+      <div class="row">
+        <button id="btnShare" class="chip" type="button"><span class="ico ico-share"></span>Share</button>
+        <button id="btnGoHome" class="chip" type="button">Home</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MIC ERROR ============ -->
+  <section id="micError" class="screen dim" aria-label="Microphone unavailable">
+    <div class="panel">
+      <h2>Microphone unavailable.</h2>
+      <p class="hint" id="micErrText">Nugget needs to hear you. Allow microphone access, or fly with your finger.</p>
+      <button id="btnMicRetry" class="btn btn-play" type="button">TRY AGAIN</button>
+      <button id="btnMicTouch" class="chip" type="button"><span class="ico ico-hand"></span>PLAY WITH TOUCH</button>
+    </div>
+  </section>
+
+  <!-- ============ SHARE FALLBACK ============ -->
+  <section id="shareSheet" class="screen dim" aria-label="Share">
+    <div class="panel">
+      <h2>Share your score</h2>
+      <img id="shareImg" alt="Score card preview">
+      <div class="grid2">
+        <button id="shCopyText" class="chip" type="button">Copy challenge</button>
+        <button id="shCopyLink" class="chip" type="button">Copy link</button>
+        <button id="shDownload" class="chip" type="button">Download card</button>
+        <button id="shClose" class="chip" type="button">Close</button>
+      </div>
+      <p class="hint" id="shStatus"></p>
+    </div>
+  </section>
+
+  <div id="toast" class="toast" aria-live="polite"></div>
+  <div id="rotate" class="rotate" aria-live="polite"><div class="panel"><h2>Turn me upright!</h2><p class="hint">Nugget flies best in portrait mode.</p></div></div>
+  <noscript><p class="noscript">PITCH PLEASE! needs JavaScript to fly.</p></noscript>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

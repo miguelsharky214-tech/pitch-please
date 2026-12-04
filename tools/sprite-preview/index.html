@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PITCH PLEASE! — sprite preview (dev)</title>
+<style>
+  body { margin: 0; font: 14px system-ui, sans-serif; background: #1d1020; color: #fff; }
+  header { position: sticky; top: 0; background: #351735; padding: 8px 12px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; z-index: 2; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; padding: 12px; }
+  .card { background: #2a1630; border-radius: 10px; padding: 8px; }
+  .card h3 { margin: 0 0 4px; font-size: 14px; }
+  .card small { color: #cbb; display: block; min-height: 2.4em; }
+  canvas { width: 100%; border-radius: 6px; display: block; }
+  .strip { width: 100%; margin-top: 6px; image-rendering: auto; background: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+</style>
+</head>
+<body>
+<header>
+  <b>Sprite preview</b>
+  <label>speed <input id="speed" type="range" min="0.1" max="3" step="0.1" value="1"></label>
+  <label><input id="guides" type="checkbox" checked> anchor + bounds</label>
+  <label><input id="checker" type="checkbox"> checkerboard</label>
+  <label><input id="step" type="checkbox"> step frames (click card)</label>
+  <a href="../../?debug=1" style="color:#9ff">game (debug) ↗</a>
+</header>
+<main id="grid"></main>
+<script>
+(async () => {
+  const atlas = await (await fetch('../../assets/atlas.json')).json();
+  const grid = document.getElementById('grid');
+  const items = [];
+  for (const [name, a] of Object.entries(atlas.animations)) {
+    const img = new Image(); img.src = '../../' + a.src;
+    const card = document.createElement('div'); card.className = 'card';
+    card.innerHTML = `<h3>${name}</h3><small>${a.frames} frames · ${a.w}×${a.h}px · ${a.fps} fps · anchor ${a.anchor} (${a.ax}, ${a.ay})<br>${a.note || ''}</small>`;
+    const cv = document.createElement('canvas'); cv.width = 220; cv.height = 220; card.appendChild(cv);
+    const strip = img.cloneNode(); strip.className = 'strip'; card.appendChild(strip);
+    grid.appendChild(card);
+    const it = { name, a, img, cv, f: 0 };
+    card.onclick = () => { it.f++; };
+    items.push(it);
+  }
+  let t = 0, last = performance.now();
+  function draw(now) {
+    const dt = (now - last) / 1000; last = now; t += dt * Number(document.getElementById('speed').value);
+    const guides = document.getElementById('guides').checked, checker = document.getElementById('checker').checked, step = document.getElementById('step').checked;
+    for (const it of items) {
+      const { a, img, cv } = it; const c = cv.getContext('2d');
+      c.fillStyle = checker ? '#ddd' : '#5fd3ea'; c.fillRect(0, 0, 220, 220);
+      if (checker) { c.fillStyle = '#fff'; for (let y = 0; y < 220; y += 16) for (let x = (y / 16) % 2 * 16; x < 220; x += 32) c.fillRect(x, y, 16, 16); }
+      const s = Math.min(180 / a.w, 180 / a.h);
+      const f = step ? it.f % a.frames : Math.floor(t * a.fps) % a.frames;
+      const ox = 110 - a.ax * s, oy = 110 - a.ay * s + (a.anchor === 'bottom' ? 80 : 0);
+      if (img.complete) c.drawImage(img, f * a.w, 0, a.w, a.h, ox, oy, a.w * s, a.h * s);
+      if (guides) {
+        c.strokeStyle = '#ff00aa'; c.strokeRect(ox, oy, a.w * s, a.h * s);
+        c.fillStyle = '#ff00aa'; c.beginPath(); c.arc(ox + a.ax * s, oy + a.ay * s, 4, 0, 7); c.fill();
+        c.fillStyle = '#000'; c.fillText('frame ' + f, 6, 14);
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

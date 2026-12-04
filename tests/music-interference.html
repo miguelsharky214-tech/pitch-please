@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Music ↔ pitch detector interference test</title>
+<style>body{font:14px system-ui;padding:16px} pre{background:#eee;padding:10px}</style></head>
+<body>
+<h1>Music interference test</h1>
+<p>Coupling = how much of the full-scale soundtrack reaches the mic (in-game voice mode already plays music at ≈15% of full scale: 0.42 × 0.45 × 0.8).</p>
+<p>Renders the game soundtrack offline, plays it "through the speaker into the mic" (with room noise), and
+runs the exact voice pipeline on it. In voice-safe mode the silent chicken must never fly.</p>
+<pre id="out">running…</pre>
+<script type="module">
+import { Music } from '../js/music.js';
+import { PitchDetector } from '../js/pitchDetector.js';
+import { VoiceTracker } from '../js/voiceTracker.js';
+import { VoiceMapper } from '../js/calibration.js';
+
+const SR = 48000, SECS = 17.2; // 8 bars @112 bpm ≈ 17.1 s
+async function render({ state, voiceSafe, intensity }) {
+  const ctx = new OfflineAudioContext(1, Math.ceil(SR * SECS), SR);
+  const g = ctx.createGain(); g.connect(ctx.destination);
+  const m = new Music(ctx, g);
+  m.state = state; m.voiceSafe = voiceSafe; m.setIntensity(intensity);
+  const step = 60 / m.bpm / 4;
+  for (let i = 0, t = 0.05; t < SECS - 0.3; i++, t += step) m.scheduleStep(i % 128, t);
+  return (await ctx.startRendering()).getChannelData(0);
+}
+function analyse(buf, { couple = 0.5, baseline = 160, noise = 0.004, hum = null } = {}) {
+  const det = new PitchDetector({ sampleRate: SR, bufferSize: 2048 });
+  const tr = new VoiceTracker(); const mp = new VoiceMapper(); mp.setBaselineHz(baseline);
+  const x = new Float32Array(2048); const hop = 800;
+  let voiced = 0, fly = 0, total = 0, ph = 0;
+  for (let s = 0; s + 2048 <= buf.length; s += hop) {
+    for (let i = 0; i < 2048; i++) {
+      let v = buf[s + i] * couple + noise * (Math.random() * 2 - 1);
+      if (hum) { const t = (s + i) / SR; v += hum.amp * (Math.sin(2 * Math.PI * hum.f * t) + 0.5 * Math.sin(4 * Math.PI * hum.f * t)); }
+      x[i] = v;
+    }
+    const v = tr.push(det.detect(x), s / SR); const m = mp.map(v);
+    total++; if (v.voiced) voiced++; if (m.zone === 'fly') fly++;
+  }
+  return { voiced: voiced / total, fly: fly / total, frames: total };
+}
+const rows = []; const results = {};
+const cases = [
+  ['voice-safe gameplay (percussion only), intensity 0', { state: 'game', voiceSafe: true, intensity: 0 }],
+  ['voice-safe gameplay, intensity 3 (score 100+)', { state: 'game', voiceSafe: true, intensity: 100 }],
+  ['full menu music (for comparison)', { state: 'menu', voiceSafe: false, intensity: 0 }],
+  ['full gameplay music (touch mode)', { state: 'game', voiceSafe: false, intensity: 0 }],
+];
+for (const [name, opt] of cases) {
+  const buf = await render(opt);
+  let peak = 0; for (const v of buf) peak = Math.max(peak, Math.abs(v));
+  for (const couple of [0.3, 1.0]) {
+    const r = analyse(buf, { couple });
+    results[`${name} @coupling ${couple}`] = r;
+    rows.push(`${name.padEnd(52)} coupling ${couple}: voiced ${(r.voiced * 100).toFixed(1)}%  FLY ${(r.fly * 100).toFixed(1)}%  (peak ${peak.toFixed(2)})`);
+  }
+  if (opt.voiceSafe) {
+    for (const couple of [0.15, 0.3, 1.0]) {
+      const r = analyse(buf, { couple, hum: { f: 160, amp: 0.05 } });
+      results[`${name} + player hum @coupling ${couple}`] = r;
+      rows.push(`${name.padEnd(52)} + steady hum, coupling ${couple}: voiced ${(r.voiced * 100).toFixed(1)}%  FLY ${(r.fly * 100).toFixed(1)}%`);
+    }
+  }
+}
+document.getElementById('out').textContent = rows.join('\n');
+window.__results = results;
+</script>
+</body>
+</html>

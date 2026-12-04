@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Branding generator (dev)</title>
+<link rel="stylesheet" href="../../style.css">
+<style>html,body{overflow:auto;touch-action:auto;background:#333} canvas{display:block;margin:10px}</style>
+</head>
+<body>
+<!-- Renders the Open Graph image and app icons from the game's own assets.
+     Used by tools/prepare-assets/make_branding.py (headless Chrome). -->
+<canvas id="og" width="1200" height="630"></canvas>
+<canvas id="icon" width="512" height="512"></canvas>
+<script type="module">
+import { Sprites } from '../../js/sprites.js';
+import { PALETTE } from '../../js/config.js';
+import { roundRect } from '../../js/renderer.js';
+const sp = await new Sprites().load('../../'); await sp.jobs;
+await document.fonts.load("700 80px 'Fredoka'");
+const F = "'Fredoka', sans-serif";
+function sky(c, w, h) { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, PALETTE.skyTop); g.addColorStop(1, PALETTE.skyBottom); c.fillStyle = g; c.fillRect(0, 0, w, h); }
+function strip(c, im, y, h, w) { const tw = im.w * h / im.h; for (let x = -30; x < w; x += tw) c.drawImage(im.img, x, y, tw, h); }
+function text(c, t, x, y, size, fill, rot = 0) {
+  c.save(); c.translate(x, y); c.rotate(rot); c.font = `700 ${size}px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  c.lineWidth = size * 0.22; c.strokeStyle = PALETTE.outline; c.strokeText(t, 0, size * 0.08); c.strokeText(t, 0, 0); c.fillStyle = fill; c.fillText(t, 0, 0); c.restore();
+}
+// ---- OG image 1200×630
+{
+  const c = document.getElementById('og').getContext('2d'); const W = 1200, H = 630;
+  sky(c, W, H);
+  const cl = sp.images.clouds; c.drawImage(cl[0].img, 40, 40, cl[0].w * 0.9, cl[0].h * 0.9); c.drawImage(cl[2].img, 470, 330, cl[2].w * 0.7, cl[2].h * 0.7);
+  strip(c, sp.images.hills, 390, 120, W); strip(c, sp.images.farmland, 430, 150, W);
+  c.fillStyle = '#7ccc3c'; c.fillRect(0, 578, W, 60); strip(c, sp.images.fence, 500, 130, W);
+  // haybales right
+  const hh = sp.anims.hay_hanging, hg = sp.anims.hay_ground;
+  for (const x of [1010]) {
+    c.strokeStyle = PALETTE.outline; c.lineWidth = 14; c.beginPath(); c.moveTo(x - 30, 0); c.lineTo(x - 30, 60); c.moveTo(x + 30, 0); c.lineTo(x + 30, 60); c.stroke();
+    c.strokeStyle = '#E8413F'; c.lineWidth = 9; c.stroke();
+    c.drawImage(hh.img, 0, 0, hh.w, hh.h, x - 110, 20, 220, 220 * hh.h / hh.w);
+    c.drawImage(hg.img, 0, 0, hg.w, hg.h, x - 150, 430, 300, 300 * hg.h / hg.w);
+  }
+  // Nugget screaming
+  sp.draw(c, 'chicken_scream', 0, 790, 330, 300 / 166, -0.2);
+  text(c, 'EEEEE!', 830, 140, 64, PALETTE.ivory, -0.25);
+  text(c, 'PITCH', 300, 150, 140, PALETTE.ivory, -0.04);
+  text(c, 'PLEASE!', 320, 285, 160, PALETTE.yellow, 0.03);
+  c.font = `700 44px ${F}`; c.fillStyle = PALETTE.outline; roundRect(c, 130, 380, 370, 70, 35); c.fill();
+  c.fillStyle = PALETTE.ivory; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Hum. Fly. Panic.', 315, 416);
+}
+// ---- icon 512
+{
+  const c = document.getElementById('icon').getContext('2d'); const S = 512;
+  sky(c, S, S);
+  c.fillStyle = PALETTE.grass; c.beginPath(); c.ellipse(256, 560, 420, 170, 0, 0, 7); c.fill();
+  sp.draw(c, 'chicken_scream', 0, 262, 262, 400 / 166, -0.12);
+}
+window.__done = true;
+</script>
+</body>
+</html>

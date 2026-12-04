@@ -1,0 +1,162 @@
+// Voice engine tests with synthetic audio.  Run:  node tests/voice-engine.test.mjs
+import { PitchDetector } from '../js/pitchDetector.js';
+import { VoiceTracker } from '../js/voiceTracker.js';
+import { VoiceMapper } from '../js/calibration.js';
+import { report, check } from './harness.mjs';
+
+const N = 2048;
+const cents = (a, b) => 1200 * Math.log2(a / b);
+
+function synth(sr, seconds, fn) {
+  const n = Math.floor(sr * seconds), out = new Float32Array(n);
+  for (let i = 0; i < n; i++) out[i] = fn(i / sr, i);
+  return out;
+}
+const sine = (f, a) => (t) => a * Math.sin(2 * Math.PI * f * t);
+function voice(f, a, { missingFundamental = false, noise = 0.02, vibrato = 0.004 } = {}) {
+  // glottal-like harmonic series with slight vibrato and breath noise
+  let ph = 0, lastT = 0;
+  return (t) => {
+    const fi = f * (1 + vibrato * Math.sin(2 * Math.PI * 5.5 * t));
+    ph += 2 * Math.PI * fi * (t - lastT); lastT = t;
+    let s = 0;
+    for (let h = missingFundamental ? 2 : 1; h <= 8; h++) s += Math.sin(h * ph) / h;
+    return a * (s * 0.6 + noise * (Math.random() * 2 - 1));
+  };
+}
+/** Run the detector over a signal like the game does (≈60 Hz polling). */
+function frames(sig, sr, cb) {
+  const det = new PitchDetector({ sampleRate: sr, bufferSize: N });
+  const hop = Math.round(sr / 60);
+  for (let s = 0, k = 0; s + N <= sig.length; s += hop, k++) cb(det.detect(sig.subarray(s, s + N)), k / 60);
+}
+
+// ------------------------------------------------------------ 1. accuracy
+for (const sr of [44100, 48000]) {
+  for (const f of [100, 150, 200, 250, 300, 400, 500]) {
+    for (const [name, gen] of [['sine', sine(f, 0.2)], ['voice', voice(f, 0.2)]]) {
+      const errs = [];
+      frames(synth(sr, 0.6, gen), sr, (r) => { if (r.freq) errs.push(Math.abs(cents(r.freq, f))); });
+      const med = errs.sort((a, b) => a - b)[errs.length >> 1] ?? 9999;
+      check(`detect ${f} Hz ${name} @${sr}`, errs.length > 10 && med < 25, `median error ${med.toFixed(1)} cents over ${errs.length} frames`);
+    }
+  }
+}
+// extended range edges
+for (const f of [70, 800, 950]) {
+  const errs = [];
+  frames(synth(48000, 0.5, voice(f, 0.2)), 48000, (r) => { if (r.freq) errs.push(Math.abs(cents(r.freq, f))); });
+  const med = errs.sort((a, b) => a - b)[errs.length >> 1] ?? 9999;
+  check(`range edge ${f} Hz`, med < 30, `median ${med.toFixed(1)} cents`);
+}
+
+// ------------------------------------------------------------ 2. loudness independence
+{
+  const results = [];
+  for (const amp of [0.02, 0.08, 0.3, 0.8]) {
+    const tr = new VoiceTracker(); const mp = new VoiceMapper(); mp.setBaselineHz(200);
+    const zones = [], str = [];
+    frames(synth(48000, 1.0, voice(260, amp)), 48000, (r, t) => {
+      const v = tr.push(r, t); const m = mp.map(v);
+      if (t > 0.2) { zones.push(m.zone); str.push(m.strength); }
+    });
+    const avg = str.reduce((a, b) => a + b, 0) / str.length;
+    results.push({ amp, avg, fly: zones.filter((z) => z === 'fly').length / zones.length });
+  }
+  const spread = Math.max(...results.map((r) => r.avg)) - Math.min(...results.map((r) => r.avg));
+  check('louder input at same pitch does not change control', spread < 0.03 && results.every((r) => r.fly > 0.95),
+    results.map((r) => `amp ${r.amp}: strength ${r.avg.toFixed(3)}`).join(' | '));
+}
+
+// ------------------------------------------------------------ 3. noise rejection
+for (const amp of [0.003, 0.02, 0.08, 0.25]) {
+  const tr = new VoiceTracker(); let voiced = 0, total = 0;
+  frames(synth(48000, 2.0, () => amp * (Math.random() * 2 - 1)), 48000, (r, t) => { const v = tr.push(r, t); total++; if (v.voiced) voiced++; });
+  check(`white noise rejected (amp ${amp})`, voiced / total < 0.02, `${voiced}/${total} frames voiced`);
+}
+{ // brown-ish rumble
+  let y = 0; const tr = new VoiceTracker(); let voiced = 0, total = 0;
+  frames(synth(48000, 2.0, () => (y = y * 0.995 + (Math.random() * 2 - 1) * 0.02)), 48000, (r, t) => { const v = tr.push(r, t); total++; if (v.voiced) voiced++; });
+  check('low-frequency rumble rejected', voiced / total < 0.03, `${voiced}/${total}`);
+}
+{ // hum present over background noise is still detected
+  const tr = new VoiceTracker(); let ok = 0, total = 0;
+  const n = (t) => 0.02 * (Math.random() * 2 - 1);
+  const hum = voice(180, 0.15, { noise: 0 });
+  const sig = synth(48000, 2.0, (t) => n(t) + (t > 1 ? hum(t) : 0));
+  frames(sig, 48000, (r, t) => { const v = tr.push(r, t); if (t > 1.15) { total++; if (v.voiced && Math.abs(cents(v.freq, 180)) < 40) ok++; } });
+  check('hum detected over steady background noise (adaptive gate)', ok / total > 0.9, `${ok}/${total}`);
+}
+
+// ------------------------------------------------------------ 4. octave errors
+{
+  const errs = [];
+  frames(synth(48000, 0.6, voice(160, 0.2, { missingFundamental: true })), 48000, (r) => { if (r.freq) errs.push(r.freq); });
+  const med = errs.sort((a, b) => a - b)[errs.length >> 1];
+  check('missing-fundamental voice resolves to true pitch', Math.abs(cents(med, 160)) < 30, `median ${med?.toFixed(1)} Hz`);
+}
+{
+  const tr = new VoiceTracker(); let t = 0;
+  for (let i = 0; i < 20; i++) tr.push({ freq: 200, confidence: 0.95, rms: 0.05 }, (t += 1 / 60));
+  let worst = 0;
+  for (let i = 0; i < 3; i++) { const v = tr.push({ freq: 400, confidence: 0.9, rms: 0.05 }, (t += 1 / 60)); worst = Math.max(worst, Math.abs(cents(v.freq, 200))); }
+  check('isolated octave-up errors are folded back', worst < 50, `max deviation ${worst.toFixed(0)} cents`);
+  for (let i = 0; i < 3; i++) { const v = tr.push({ freq: 100, confidence: 0.9, rms: 0.05 }, (t += 1 / 60)); worst = Math.max(worst, Math.abs(cents(v.freq, 200))); }
+  check('isolated octave-down errors are folded back', worst < 50, `max deviation ${worst.toFixed(0)} cents`);
+  let last;
+  for (let i = 0; i < 12; i++) last = tr.push({ freq: 400, confidence: 0.95, rms: 0.05 }, (t += 1 / 60));
+  check('a sustained real octave jump is accepted', Math.abs(cents(last.freq, 400)) < 50, `${last.freq.toFixed(1)} Hz`);
+}
+
+// ------------------------------------------------------------ 5. silence, dropouts, latency
+{
+  const tr = new VoiceTracker(); let t = 0;
+  for (let i = 0; i < 30; i++) tr.push({ freq: 220, confidence: 0.95, rms: 0.05 }, (t += 1 / 60));
+  let v;
+  for (let i = 0; i < 6; i++) v = tr.push({ freq: 0, confidence: 0, rms: 0.001 }, (t += 1 / 60)); // 100 ms
+  check('100 ms vocal dropout tolerated (grace)', v.voiced === true);
+  for (let i = 0; i < 12; i++) v = tr.push({ freq: 0, confidence: 0, rms: 0.001 }, (t += 1 / 60)); // +200 ms
+  check('300 ms silence → falls', v.voiced === false);
+}
+{
+  // onset latency: silence then hum, measured in signal time (window centre delay included)
+  const tr = new VoiceTracker(); let onset = null;
+  const hum = voice(200, 0.15);
+  const sig = synth(48000, 1.2, (t) => { const h = hum(t); return t > 0.5 ? h : 0.001 * (Math.random() - 0.5); });
+  frames(sig, 48000, (r, t) => { const v = tr.push(r, t); const tEnd = t + 2048 / 48000; if (onset == null && v.voiced) onset = tEnd - 0.5; });
+  check('voice onset → control latency ≤ 100 ms', onset != null && onset <= 0.1, `${(onset * 1000).toFixed(0)} ms (incl. analysis window)`);
+}
+{
+  // step from hover pitch to fly pitch: time until FLY zone
+  const tr = new VoiceTracker(); const mp = new VoiceMapper(); mp.setBaselineHz(200); let flyAt = null;
+  const lo = voice(200, 0.15), hi = voice(200 * Math.pow(2, 6 / 12), 0.15);
+  const sig = synth(48000, 1.2, (t) => { const a = lo(t), b = hi(t); return t > 0.6 ? b : a; });
+  frames(sig, 48000, (r, t) => { const m = mp.map(tr.push(r, t)); const tEnd = t + 2048 / 48000; if (tEnd > 0.6 && flyAt == null && m.zone === 'fly') flyAt = tEnd - 0.6; });
+  check('pitch rise → FLY latency ≤ 100 ms', flyAt != null && flyAt <= 0.1, `${(flyAt * 1000).toFixed(0)} ms`);
+}
+
+// ------------------------------------------------------------ 6. mapping, hysteresis, baselines
+{
+  const mp = new VoiceMapper(); mp.setBaselineHz(200);
+  const z = (semi) => mp.map({ voiced: true, semiAbs: mp.baselineSemi + semi }).zone;
+  check('mapping: baseline → hover', z(0) === 'hover');
+  check('mapping: +1.5 st → hover', z(1.5) === 'hover');
+  check('mapping: +4 st → fly', z(4) === 'fly');
+  check('mapping: −4 st → gentle descent', z(-4) === 'low');
+  check('mapping: silence → silent', mp.map({ voiced: false }).zone === 'silent');
+  mp.map({ voiced: true, semiAbs: mp.baselineSemi });
+  let flips = 0, prev = 'hover';
+  for (let i = 0; i < 200; i++) { const zz = z(2.0 + 0.3 * Math.sin(i)); if (zz !== prev) flips++; prev = zz; }
+  check('hysteresis: wobble around boundary does not flicker', flips <= 1, `${flips} zone changes`);
+  const s7 = mp.map({ voiced: true, semiAbs: mp.baselineSemi + 7 }).strength, s12 = mp.map({ voiced: true, semiAbs: mp.baselineSemi + 12 }).strength;
+  check('mapping: ≥ +7 st = maximum ascent', s7 === 1 && s12 === 1);
+  // different voices: child (300 Hz) and adult (110 Hz) both hover at their own baseline
+  for (const base of [110, 300]) {
+    const m2 = new VoiceMapper(); m2.setBaselineHz(base);
+    const tr = new VoiceTracker(); const zs = [];
+    frames(synth(48000, 0.6, voice(base, 0.15)), 48000, (r, t) => { const m = m2.map(tr.push(r, t)); if (t > 0.15) zs.push(m.zone); });
+    check(`baseline ${base} Hz voice hovers at own baseline`, zs.filter((x) => x === 'hover').length / zs.length > 0.95);
+  }
+}
+
+report('voice engine');
