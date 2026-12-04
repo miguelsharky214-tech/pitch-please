@@ -485,6 +485,7 @@ export class Game {
   simDeath(dt) {
     const L = this.L;
     this.deathT += dt;
+    for (const g of this.field.gates) if (g.hitFlash > 0) g.hitFlash = Math.max(0, g.hitFlash - dt * 2.5); // white flash fades out
     if (this.freeze > 0) { this.freeze -= dt; return; }
     const n = this.nugget;
     const groundV = (L.floorY - L.chickenW * 0.05) / L.Hp;
